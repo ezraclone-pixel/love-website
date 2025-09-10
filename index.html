@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Our Love Story</title>
+  <style>
+    :root{--pink:#ff4da6;--bg:#fff6fb;--card:#ffffffcc}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial; background:var(--bg); color:#222}
+    header{padding:28px 20px;text-align:center;background:linear-gradient(135deg,#fff 0%,#ffe3f3 100%);box-shadow:0 3px 12px rgba(0,0,0,0.05)}
+    .names{font-size:28px;font-weight:700;color:var(--pink)}
+    .counter{margin-top:8px;font-size:18px}
+    .sub{color:#666;margin-top:6px}
+
+    .container{max-width:1000px;margin:22px auto;padding:12px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr} .right {order:-1}}
+
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.04)}
+    .mem-list{display:flex;flex-direction:column;gap:12px}
+    .mem{display:flex;gap:12px;align-items:flex-start}
+    .mem .thumb{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#f6f1f6}
+    .mem .meta{flex:1}
+    .mem h4{margin:0 0 6px 0;font-size:16px}
+    .mem p{margin:0;color:#444}
+    .muted{color:#777;font-size:13px}
+
+    form label{display:block;font-weight:600;margin-top:8px}
+    input[type=text],input[type=date],textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #eee;margin-top:6px}
+    textarea{min-height:80px}
+    .btn{display:inline-block;padding:8px 12px;border-radius:10px;border:0;background:var(--pink);color:white;font-weight:700;cursor:pointer;margin-top:10px}
+    .btn.ghost{background:transparent;color:var(--pink);border:1px solid rgba(0,0,0,0.06)}
+    .row{display:flex;gap:8px}
+    .small{padding:6px 8px;font-size:14px}
+
+    .timeline{border-left:2px dashed rgba(0,0,0,0.06);padding-left:16px}
+    .timeline-item{position:relative;padding:10px 0}
+    .timeline-item:before{content:'';position:absolute;left:-11px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--pink)}
+
+    footer{margin-top:18px;text-align:center;color:#888;font-size:13px}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .mem-actions{display:flex;gap:6px;margin-top:8px}
+    .link{background:none;border:0;color:var(--pink);cursor:pointer}
+
+    .topbar{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px}
+
+    /* modal simple */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35)}
+    .modal.show{display:flex}
+    .modal .box{background:white;padding:18px;border-radius:12px;width:90%;max-width:420px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="names" id="coupleNames">You ❤️ Partner</div>
+    <div class="counter">We've been together for <strong id="daysCount">0</strong> days 💕</div>
+    <div class="sub" id="startDateDisplay">Since —</div>
+    <div class="topbar">
+      <button class="btn small" id="openSettingsBtn">Settings</button>
+      <button class="btn small ghost" id="exportBtn">Export JSON</button>
+      <input type="file" id="importFile" style="display:none" accept="application/json"> 
+      <button class="btn small ghost" id="importBtn">Import JSON</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <div class="left">
+        <div class="card">
+          <h3 style="margin-top:0">Memories</h3>
+          <div id="memList" class="mem-list timeline">
+            <!-- memories inserted here -->
+          </div>
+          <div style="margin-top:12px" class="muted">Tip: Add photos and short notes. Use Export to backup.</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <h3 style="margin-top:0">Add a memory</h3>
+          <form id="memForm">
+            <label>Title</label>
+            <input type="text" id="memTitle" placeholder="First date, Trip to X..." required>
+
+            <label>Date</label>
+            <input type="date" id="memDate" required>
+
+            <label>Note</label>
+            <textarea id="memNote" placeholder="Write a short note..."></textarea>
+
+            <label>Photo (optional)</label>
+            <input type="file" id="memPhoto" accept="image/*">
+
+            <div class="row">
+              <button class="btn" type="submit">Save memory</button>
+              <button class="btn ghost" type="button" id="clearForm">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <h3 style="margin-top:0">Quick actions</h3>
+          <div class="controls">
+            <button class="btn small ghost" id="clearAll">Reset all (clear memories)</button>
+            <button class="btn small ghost" id="downloadJsonBtn">Download JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Made with ❤️. Local-only storage. No server required.</footer>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal" id="settingsModal" aria-hidden>
+    <div class="box">
+      <h3 style="margin-top:0">Settings</h3>
+      <label>Couple name (example: Ezra ❤️ Lily)</label>
+      <input type="text" id="inputNames" placeholder="You ❤️ Partner">
+
+      <label>Relationship start date</label>
+      <input type="date" id="inputStartDate">
+
+      <label>Background image (optional)</label>
+      <input type="file" id="bgFile" accept="image/*">
+
+      <div class="row">
+        <button class="btn" id="saveSettingsBtn">Save</button>
+        <button class="btn ghost" id="closeSettingsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Storage keys
+const KEY_SETTINGS = 'love_site_settings_v1';
+const KEY_MEMORIES = 'love_site_memories_v1';
+
+// Helpers
+const el = id=>document.getElementById(id);
+const readFileAsDataURL = (file)=> new Promise((res, rej)=>{
+  const fr = new FileReader();
+  fr.onload = ()=>res(fr.result);
+  fr.onerror = ()=>rej(new Error('Failed to read file'));
+  fr.readAsDataURL(file);
+});
+
+let settings = {
+  names: 'You ❤️ Partner',
+  startDate: null,
+  bgDataUrl: null
+};
+let memories = [];
+
+// Load from localStorage
+function loadState(){
+  try{
+    const s = localStorage.getItem(KEY_SETTINGS);
+    if(s) settings = Object.assign(settings, JSON.parse(s));
+  }catch(e){console.warn('load settings failed',e)}
+
+  try{
+    const m = localStorage.getItem(KEY_MEMORIES);
+    if(m) memories = JSON.parse(m);
+  }catch(e){console.warn('load memories failed', e)}
+}
+
+function saveSettings(){ localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings)); }
+function saveMemories(){ localStorage.setItem(KEY_MEMORIES, JSON.stringify(memories)); }
+
+function formatDate(d){
+  if(!d) return '';
+  const dt = new Date(d);
+  return dt.toLocaleDateString();
+}
+
+function updateHeader(){
+  el('coupleNames').textContent = settings.names || 'You ❤️ Partner';
+  if(settings.startDate){
+    el('startDateDisplay').textContent = 'Since ' + formatDate(settings.startDate);
+  } else {
+    el('startDateDisplay').textContent = 'Since —';
+  }
+}
+
+function updateDaysCounter(){
+  const daysEl = el('daysCount');
+  if(!settings.startDate){ daysEl.textContent = '0'; return; }
+  const start = new Date(settings.startDate);
+  const now = new Date();
+  const diff = Math.floor((now - start)/(1000*60*60*24));
+  daysEl.textContent = diff >= 0 ? diff : 0;
+}
+
+function renderMemories(){
+  const list = el('memList');
+  list.innerHTML = '';
+  if(memories.length === 0){
+    list.innerHTML = '<div class="muted">No memories yet — add your first memory on the right.</div>';
+    return;
+  }
+  // sort by date descending
+  const sorted = memories.slice().sort((a,b)=> new Date(b.date)-new Date(a.date));
+  for(const m of sorted){
+    const item = document.createElement('div'); item.className='timeline-item';
+    const html = `
+      <div class="mem">
+        ${m.image ? `<img class="thumb" src="${m.image}" alt="photo">` : `<div style="width:84px;height:84px;border-radius:10px;background:#f6f1f6;display:flex;align-items:center;justify-content:center;color:#bbb">📷</div>`}
+        <div class="meta">
+          <h4>${escapeHtml(m.title)}</h4>
+          <div class="muted">${formatDate(m.date)}</div>
+          <p>${escapeHtml(m.note||'')}</p>
+          <div class="mem-actions">
+            <button class="link" data-id="${m.id}" onclick="deleteMemory('${m.id}')">Delete</button>
+            <button class="link" data-id="${m.id}" onclick="downloadMemory('${m.id}')">Download JSON</button>
+          </div>
+        </div>
+      </div>
+    `;
+    item.innerHTML = html;
+    list.appendChild(item);
+  }
+}
+
+function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+async function handleAddMemory(e){
+  e.preventDefault();
+  const title = el('memTitle').value.trim();
+  const date = el('memDate').value;
+  if(!title || !date){ alert('Please enter title and date'); return; }
+  const note = el('memNote').value.trim();
+  const photoInput = el('memPhoto');
+  let imgData = null;
+  if(photoInput.files && photoInput.files[0]){
+    try{ imgData = await readFileAsDataURL(photoInput.files[0]); }catch(err){ console.warn(err); }
+  }
+  const obj = { id: Date.now().toString(36)+Math.random().toString(36).slice(2,8), title, date, note, image: imgData };
+  memories.push(obj);
+  saveMemories();
+  renderMemories();
+  el('memForm').reset();
+}
+
+function deleteMemory(id){
+  if(!confirm('Delete this memory?')) return;
+  memories = memories.filter(m=>m.id !== id);
+  saveMemories(); renderMemories();
+}
+
+function downloadMemory(id){
+  const mem = memories.find(m=>m.id===id);
+  if(!mem) return;
+  const blob = new Blob([JSON.stringify(mem, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `memory-${mem.id}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAll(){
+  if(!confirm('This will remove ALL memories. Are you sure?')) return;
+  memories = []; saveMemories(); renderMemories();
+}
+
+function exportJSON(){
+  const data = { settings, memories };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'love-site-backup.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSONFile(file){
+  const fr = new FileReader();
+  fr.onload = ()=>{
+    try{
+      const parsed = JSON.parse(fr.result);
+      if(parsed.settings) settings = Object.assign(settings, parsed.settings);
+      if(Array.isArray(parsed.memories)) memories = parsed.memories;
+      saveSettings(); saveMemories();
+      updateHeader(); updateDaysCounter(); renderMemories();
+      alert('Import successful');
+    }catch(e){ alert('Invalid JSON file'); }
+  }
+  fr.readAsText(file);
+}
+
+function downloadAll(){ exportJSON(); }
+
+// Settings modal actions
+function openSettings(){
+  el('inputNames').value = settings.names || '';
+  el('inputStartDate').value = settings.startDate || '';
+  el('settingsModal').classList.add('show');
+}
+function closeSettings(){ el('settingsModal').classList.remove('show'); }
+
+async function saveSettingsHandler(){
+  settings.names = el('inputNames').value.trim() || 'You ❤️ Partner';
+  settings.startDate = el('inputStartDate').value || null;
+  const bgFile = el('bgFile');
+  if(bgFile.files && bgFile.files[0]){
+    try{ settings.bgDataUrl = await readFileAsDataURL(bgFile.files[0]);
+    document.body.style.backgroundImage = `url(${settings.bgDataUrl})`;
+    }catch(e){console.warn('bg load fail',e)}
+  }
+  saveSettings(); updateHeader(); updateDaysCounter(); closeSettings();
+}
+
+// Auto update every minute for safety (days changes once per day but nice)
+setInterval(updateDaysCounter, 60*1000);
+
+// UI wiring
+el('memForm').addEventListener('submit', handleAddMemory);
+el('clearForm').addEventListener('click', ()=>el('memForm').reset());
+el('clearAll').addEventListener('click', clearAll);
+el('exportBtn').addEventListener('click', exportJSON);
+el('downloadJsonBtn').addEventListener('click', downloadAll);
+el('importBtn').addEventListener('click', ()=>el('importFile').click());
+el('importFile').addEventListener('change', (ev)=>{ if(ev.target.files && ev.target.files[0]) importJSONFile(ev.target.files[0]); });
+el('openSettingsBtn').addEventListener('click', openSettings);
+el('closeSettingsBtn').addEventListener('click', closeSettings);
+el('saveSettingsBtn').addEventListener('click', saveSettingsHandler);
+
+el('clearAll').addEventListener('click', ()=>{
+  if(confirm('Delete all memories?')){ memories = []; saveMemories(); renderMemories(); }
+});
+
+// small duplicate prevention: using same handler above
+
+// Init
+loadState();
+updateHeader(); updateDaysCounter(); renderMemories();
+
+// Apply background if present
+if(settings.bgDataUrl){ document.body.style.backgroundImage = `url(${settings.bgDataUrl})`; document.body.style.backgroundSize = 'cover'; document.body.style.backgroundPosition = 'center'; }
+
+</script>
+</body>
+</html>
